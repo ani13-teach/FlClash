@@ -1,119 +1,56 @@
-<div>
+# FlClash · Sticky 分支
 
-[**English**](README.md)
+基于 [chen08209/FlClash](https://github.com/chen08209/FlClash) 的 Flutter 代理客户端，支持 Android、Windows、macOS 和 Linux。本分支增加 Sticky 故障转移，沿用上游 [GPL-3.0](LICENSE)；来源与修改记录见 [UPSTREAM.md](UPSTREAM.md)。
 
-</div>
+**简体中文** · [English](README_EN.md)
 
-## FlClash
+## 下载与使用
 
-[![Downloads](https://img.shields.io/github/downloads/chen08209/FlClash/total?style=flat-square&logo=github)](https://github.com/chen08209/FlClash/releases/)[![Last Version](https://img.shields.io/github/release/chen08209/FlClash/all.svg?style=flat-square)](https://github.com/chen08209/FlClash/releases/)[![License](https://img.shields.io/github/license/chen08209/FlClash?style=flat-square)](LICENSE)
+从[本分支 Releases](https://github.com/ani13-teach/FlClash/releases)获取对应系统和架构的安装包。[上游发行版](https://github.com/chen08209/FlClash/releases)单独维护，不包含本分支的全部改动。
 
-[![Channel](https://img.shields.io/badge/Telegram-Channel-blue?style=flat-square&logo=telegram)](https://t.me/FlClash)
+1. 导入自己的兼容订阅或配置文件，应用不提供代理节点。
+2. 选择配置与代理组，按需开启系统代理或 VPN／TUN。
+3. 使用 Sticky 时，将 [tool/sticky_override.js](tool/sticky_override.js) 添加到订阅脚本覆写并应用配置。
 
-基于ClashMeta的多平台代理客户端，简单易用，开源无广告。
+Sticky 需要本分支的修改版 Core。当前节点健康时保持选择，故障后切换到可用候选，原节点恢复后保持现有选择。探测地址、间隔和失败确认设置见 [Sticky 使用说明](tool/sticky-failover.md)。
 
-本仓库是 `ani13-teach/FlClash` 分支，包含 Sticky 自动故障转移功能。下方下载链接和徽章指向上游版。
-本项目的使用、目录结构、环境准备、构建、测试与排错见 [项目说明与开发指南](PROJECT.md)；
-特色功能见 [Sticky 使用说明与限制](tool/sticky-failover.md)；维护入口见 [AGENTS.md](AGENTS.md)。
+![上游客户端界面参考](snapshots/preview.png)
 
-<p align="center">
-    <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="snapshots/preview-dark.png">
-        <img alt="FlClash on desktop and mobile" src="snapshots/preview.png" width="90%">
-    </picture>
-</p>
+## 功能
 
-## Features
+- 订阅与配置导入、代理组和规则管理。
+- Sticky 故障转移、探测设置与选择状态保存。
+- 连接历史、日志、延迟测试及规则转移。
+- 脚本覆写与导出、WebDAV 备份同步。
+- 深浅色主题与多平台界面。
 
-✈️ 多平台: Android, Windows, macOS and Linux
+Android VPN 与桌面 TUN 需要相应系统授权。升级前先保存配置和备份，反馈日志时遮蔽订阅 token、节点口令与 WebDAV 凭据。
 
-💻 自适应多个屏幕尺寸,多种颜色主题可供选择
+## 开发
 
-💡 基本 Material You 设计, 类[Surfboard](https://github.com/getsurfboard/surfboard)用户界面
+工具链基准：Flutter 3.47.1、Go 1.26.4、Rust 1.95.0。Android 另需 JDK 17、SDK 36 与 NDK 28.2.13676358；桌面构建需各系统的 Flutter 原生开发工具。
 
-☁️ 支持通过WebDAV同步数据
-
-✨ 支持一键导入订阅, 深色模式
-
-## Use
-
-### Linux
-
-⚠️ 使用前请确保安装以下依赖
-
-   ```bash
-    sudo apt-get install libayatana-appindicator3-dev
-   ```
-
-### Android
-
-支持下列操作
-
-   ```bash
-    com.follow.clash.action.START
-    
-    com.follow.clash.action.STOP
-    
-    com.follow.clash.action.TOGGLE
-   ```
-
-## Download
-
-<a href="https://chen08209.github.io/FlClash-fdroid-repo/repo?fingerprint=789D6D32668712EF7672F9E58DEEB15FBD6DCEEC5AE7A4371EA72F2AAE8A12FD"><img alt="Get it on F-Droid" src="snapshots/get-it-on-fdroid.svg" width="200px"/></a> <a href="https://github.com/chen08209/FlClash/releases"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" width="200px"/></a>
-
-### Homebrew
-
-```bash
-brew tap chen08209/tap
-brew install --cask flclash
-```
-
-## 构建
-
-安装 Flutter、Go、Rust/rustup 以及目标平台原生工具链。发布 CI 使用 Flutter `3.47.1`、Go `1.26.4`；
-Rust API 固定 Rust `1.95.0`。Android 需要 JDK 17、SDK 36、NDK `28.2.13676358`。
-Flutter 会把 NDK 编译器传给构建 hook，不再要求手动设置 `ANDROID_NDK`。
-完整的平台前置条件、Android 配置和签名说明见 [开发指南](PROJECT.md)。
-
-在仓库根目录执行：
-
-```bash
-git submodule update --init --recursive
-flutter doctor -v
+~~~sh
+git clone https://github.com/ani13-teach/FlClash.git
+cd FlClash
+git -c url.https://github.com/.insteadOf=git@github.com: submodule update --init --recursive
 flutter pub get
-```
+flutter devices
+flutter run -d <设备ID> --dart-define=APP_ENV=dev
+~~~
 
-按目标选择命令；桌面应用必须在对应系统上构建：
+初始化命令仅对本次调用把 GitHub SSH 地址改为 HTTPS，不修改全局 Git 配置。
 
-```bash
-dart setup.dart android --arch arm64 --env dev
-dart setup.dart windows --env dev
-dart setup.dart linux --env dev
-dart setup.dart macos --env dev
-```
-
-安装包输出到 `dist/`。脚本会重写本地 `env.json`、全局激活固定版本的打包工具，并可能在 Linux/macOS
-安装系统打包依赖。省略 `--env` 默认是 `pre`；`--env stable` 不会自动配置正式签名。
-Android 缺少完整 release 签名配置时，release APK 使用 debug 签名与 `com.follow.clash.dev` 包名。
-构建应用时必须保持两个原生 `build_assets` hook 开启。
-
-开发运行和常用检查：
-
-```bash
-flutter run --dart-define=APP_ENV=dev
+~~~sh
 flutter analyze --no-fatal-infos
 flutter test --reporter expanded
-```
+node --test tool/sticky_override_test.cjs
+~~~
 
-测试也可能触发原生编译。代码生成、分模块测试、CI 和发布操作见 [命令说明](.agents/commands.md)，
-组件职责见 [架构说明](.agents/architecture.md)。
+完整构建、签名和打包步骤见 [PROJECT.md](PROJECT.md) 与[开发命令](.agents/commands.md)。Android 正式包需要自己的签名；缺少配置时会回退到开发包名和签名，需在分发前核对。
 
-## Star
+## 来源与许可
 
-支持开发者的最简单方式是点击页面顶部的星标（⭐）。
+感谢 FlClash、mihomo 及其贡献者。本分支修改 Go Core 封装与客户端逻辑，底层 Core 来源由 [.gitmodules](.gitmodules) 固定；依赖包与本地插件保留各自授权。
 
-<p style="text-align: center;">
-    <a href="https://api.star-history.com/svg?repos=chen08209/FlClash&Date">
-        <img alt="start" width=50% src="https://api.star-history.com/svg?repos=chen08209/FlClash&Date"/>
-    </a>
-</p>
+本项目使用 [GNU GPL v3](LICENSE)。分发修改版时提供对应源码和必要许可文件。本分支的问题请提交到本仓库，上游社区负责上游发行版。
