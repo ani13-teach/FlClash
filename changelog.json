@@ -2,6 +2,67 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "1.0.0",
+      "tag": "v1.0.0",
+      "date": "2026-11-30",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "feat",
+          "entries": [
+            {
+              "id": "eda5696",
+              "scope": "connections",
+              "text": "Group connections by app, search app names and merge repeated destinations in history"
+            },
+            {
+              "id": "f9a2ee0",
+              "scope": "sticky",
+              "text": "Configure Sticky probe URL, timeout and failure threshold"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "entries": [
+            {
+              "id": "6d60935",
+              "scope": "packaging",
+              "text": "Show version 1.0 consistently in Android and Windows installers"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.8.100",
+      "tag": "v0.8.100",
+      "date": "2026-10-30",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "feat",
+          "entries": [
+            {
+              "id": "676d85a",
+              "scope": "config,connections",
+              "text": "Add rule import and export, script export, and 30-minute connection history"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "entries": [
+            {
+              "id": "5125b51",
+              "scope": "sticky",
+              "text": "Confirm two failed probes before switching nodes and allow five-second probes"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.8.99",
       "tag": "v0.8.99",
       "date": "2026-10-04",

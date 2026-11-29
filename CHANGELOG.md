@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.0.0 (2026-11-30)
+
+**Features**
+
+- **connections** Group connections by app, search app names and merge repeated destinations in history (eda5696)
+- **sticky** Configure Sticky probe URL, timeout and failure threshold (f9a2ee0)
+
+**Bug Fixes**
+
+- **packaging** Show version 1.0 consistently in Android and Windows installers (6d60935)
+
+## v0.8.100 (2026-10-30)
+
+**Features**
+
+- **config,connections** Add rule import and export, script export, and 30-minute connection history (676d85a)
+
+**Bug Fixes**
+
+- **sticky** Confirm two failed probes before switching nodes and allow five-second probes (5125b51)
+
 ## v0.8.99 (2026-10-04)
 
 **Features**
