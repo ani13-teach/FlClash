@@ -593,6 +593,7 @@
   "entriesCount": "{count, plural, =1{1 entry} other{{count} entries}}",
   "proxiesCount": "{count, plural, =1{1 proxy} other{{count} proxies}}",
   "rulesCount": "{count, plural, =1{1 rule} other{{count} rules}}",
+  "connectionsCount": "{count, plural, =1{1 connection} other{{count} connections}}",
   "changelogBreaking": "Breaking changes",
   "changelogFeatures": "New features",
   "changelogFixes": "Bug fixes",

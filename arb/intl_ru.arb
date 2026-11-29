@@ -593,6 +593,7 @@
   "entriesCount": "{count, plural, one{{count} запись} few{{count} записи} many{{count} записей} other{{count} записи}}",
   "proxiesCount": "{count} прокси",
   "rulesCount": "{count, plural, one{{count} правило} few{{count} правила} many{{count} правил} other{{count} правила}}",
+  "connectionsCount": "Подключения: {count}",
   "changelogBreaking": "Важные изменения",
   "changelogFeatures": "Новые функции",
   "changelogFixes": "Исправления",

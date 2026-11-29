@@ -4925,6 +4925,18 @@ class AppLocalizations {
     );
   }
 
+  /// `{count, plural, =1{1 connection} other{{count} connections}}`
+  String connectionsCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 connection',
+      other: '$count connections',
+      name: 'connectionsCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
   /// `Breaking changes`
   String get changelogBreaking {
     return Intl.message(

@@ -2,6 +2,8 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/features/features.dart';
+import 'package:fl_clash/features/connection/connection_app_list.dart';
+import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
@@ -64,8 +66,15 @@ void main() {
 
   tearDown(() => container.dispose());
 
-  Future<void> pumpConnections(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1400, 1000);
+  Future<void> pumpConnections(
+    WidgetTester tester, {
+    bool openApp = true,
+    Size size = const Size(1400, 1000),
+  }) async {
+    final sizeSubscription = container.listen(viewSizeProvider, (_, _) {});
+    addTearDown(sizeSubscription.close);
+    container.read(viewSizeProvider.notifier).value = size;
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -78,6 +87,10 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
+    if (openApp && find.text('curl').evaluate().isNotEmpty) {
+      await tester.tap(find.text('curl'));
+      await tester.pumpAndSettle();
+    }
   }
 
   Future<void> teardownView(WidgetTester tester) async {
@@ -98,7 +111,7 @@ void main() {
     await teardownView(tester);
   });
 
-  testWidgets('renders one row per reported connection', (tester) async {
+  testWidgets('renders one row per connection inside an app', (tester) async {
     when(core.getConnections).thenAnswer(
       (_) async => [
         _tracker(id: 'a', host: 'alpha.test'),
@@ -113,6 +126,237 @@ void main() {
     expect(find.byType(NullStatus), findsNothing);
     expect(find.textContaining('alpha.test'), findsWidgets);
     expect(find.textContaining('beta.test'), findsWidgets);
+    expect(tester.takeException(), null);
+
+    await teardownView(tester);
+  });
+
+  testWidgets('groups apps and opens connections before basic details', (
+    tester,
+  ) async {
+    when(core.getConnections).thenAnswer(
+      (_) async => [
+        for (var index = 0; index < 12; index++)
+          _tracker(
+            id: '$index',
+            host: 'host$index.test',
+            process: 'cn.kuwo.player',
+          ),
+        _tracker(id: 'browser', process: 'browser'),
+      ],
+    );
+    final subscription = container.listen(packagesProvider, (_, _) {});
+    addTearDown(subscription.close);
+    container.read(packagesProvider.notifier).value = const [
+      Package(
+        packageName: 'cn.kuwo.player',
+        label: '酷我音乐',
+        system: false,
+        internet: true,
+        lastUpdateTime: 0,
+      ),
+    ];
+    await pumpConnections(tester, openApp: false);
+    expect(find.text('酷我音乐'), findsOneWidget);
+    expect(find.text('12 connections'), findsOneWidget);
+    expect(find.text('browser'), findsOneWidget);
+    expect(find.byType(TrackerInfoItem), findsNothing);
+
+    await tester.tap(find.text('酷我音乐'));
+    await tester.pumpAndSettle();
+    final list = tester.widget<TrackerInfoAnimatedList>(
+      find.byType(TrackerInfoAnimatedList),
+    );
+    expect(list.trackerInfos, hasLength(12));
+    expect(
+      list.trackerInfos.every(
+        (item) => item.metadata.process == 'cn.kuwo.player',
+      ),
+      isTrue,
+    );
+    expect(find.byType(TrackerInfoDetailView), findsNothing);
+    await tester.tap(find.textContaining('host0.test').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(TrackerInfoDetailView), findsOneWidget);
+    expect(find.text('Basic info'), findsOneWidget);
+    expect(find.text('Address'), findsOneWidget);
+    expect(tester.takeException(), null);
+    await teardownView(tester);
+  });
+
+  testWidgets(
+    'keeps same-host records in separate apps and updates an open app',
+    (tester) async {
+      var connections = [
+        _tracker(id: 'a', process: 'first'),
+        _tracker(id: 'b', process: 'second'),
+      ];
+      when(core.getConnections).thenAnswer((_) async => connections);
+      await pumpConnections(tester, openApp: false);
+      expect(find.text('first'), findsOneWidget);
+      expect(find.text('second'), findsOneWidget);
+      await tester.tap(find.text('first'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('a')), findsOneWidget);
+      expect(find.byKey(const Key('b')), findsNothing);
+      connections = [
+        ...connections,
+        _tracker(id: 'c', process: 'first', host: 'new.test'),
+      ];
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('c')), findsOneWidget);
+      expect(tester.takeException(), null);
+      await teardownView(tester);
+    },
+  );
+
+  testWidgets('app-name search also keeps connections visible after opening', (
+    tester,
+  ) async {
+    when(core.getConnections).thenAnswer((_) async => [_tracker(id: 'a')]);
+    await pumpConnections(tester, openApp: false);
+    final list = tester.widget<ConnectionAppList>(
+      find.byType(ConnectionAppList),
+    );
+    list.listController.search('curl');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('curl'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('a')), findsOneWidget);
+    expect(tester.takeException(), null);
+    await teardownView(tester);
+  });
+
+  for (final size in [
+    const Size(320, 740),
+    const Size(390, 844),
+    const Size(1400, 1000),
+  ]) {
+    testWidgets('opens details and returns through both levels at $size', (
+      tester,
+    ) async {
+      const process = 'an.application.with.a.very.long.process.name';
+      when(core.getConnections).thenAnswer(
+        (_) async => [
+          _tracker(
+            id: 'long',
+            process: process,
+            host: 'a.very.long.destination.name.example.test',
+          ),
+        ],
+      );
+      await pumpConnections(tester, openApp: false, size: size);
+      await tester.tap(find.text(process));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('long')), findsOneWidget);
+      await tester.tap(find.textContaining('destination.name').first);
+      await tester.pumpAndSettle();
+      expect(find.byType(TrackerInfoDetailView), findsOneWidget);
+      final detailContext = tester.element(find.byType(TrackerInfoDetailView));
+      Navigator.of(detailContext).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(TrackerInfoDetailView), findsNothing);
+      expect(find.byKey(const Key('long')), findsOneWidget);
+      final connectionContext = tester.element(find.byKey(const Key('long')));
+      Navigator.of(connectionContext).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(TrackerInfoItem), findsNothing);
+      expect(find.text(process), findsOneWidget);
+      expect(tester.takeException(), null);
+      await teardownView(tester);
+    });
+  }
+
+  IconButton blockButton(WidgetTester tester, String id) {
+    final row = tester.widget<TrackerInfoItem>(find.byKey(Key(id)));
+    return row.trailing! as IconButton;
+  }
+
+  testWidgets('shows only the latest connection for each host', (tester) async {
+    final old = _tracker(
+      id: 'old',
+      host: 'apm-fe.xiaohongshu.com',
+      download: 9000,
+    );
+    final newest = old.copyWith(
+      id: 'newest',
+      start: old.start.add(const Duration(seconds: 1)),
+      download: 10,
+      chains: ['DIRECT'],
+    );
+    when(core.getConnections).thenAnswer((_) async => [newest, old]);
+
+    await pumpConnections(tester);
+
+    expect(find.byType(TrackerInfoItem), findsOneWidget);
+    expect(
+      tester.widget<TrackerInfoItem>(find.byType(TrackerInfoItem)).trackerInfo,
+      newest,
+    );
+    expect(find.byKey(const Key('old')), findsNothing);
+    expect(tester.takeException(), null);
+
+    await teardownView(tester);
+  });
+
+  testWidgets('updates a host row without a duplicate during animation', (
+    tester,
+  ) async {
+    final old = _tracker(id: 'old', host: 'example.com');
+    final newest = old.copyWith(
+      id: 'newest',
+      start: old.start.add(const Duration(seconds: 1)),
+      upload: 100,
+    );
+    var connections = [old];
+    when(core.getConnections).thenAnswer((_) async => connections);
+    await pumpConnections(tester);
+
+    connections = [old, newest];
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+
+    expect(find.byType(TrackerInfoItem), findsOneWidget);
+    expect(find.byKey(const Key('old')), findsNothing);
+    expect(blockButton(tester, 'newest').onPressed, isNotNull);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.byType(TrackerInfoItem), findsOneWidget);
+
+    connections = [old];
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+
+    expect(find.byType(TrackerInfoItem), findsOneWidget);
+    expect(blockButton(tester, 'newest').onPressed, isNull);
+    expect(tester.takeException(), null);
+
+    await teardownView(tester);
+  });
+
+  testWidgets('blocks the latest connection represented by the host row', (
+    tester,
+  ) async {
+    final old = _tracker(id: 'old', host: 'example.com');
+    final newest = old.copyWith(
+      id: 'newest',
+      start: old.start.add(const Duration(seconds: 1)),
+    );
+    var connections = [old, newest];
+    when(core.getConnections).thenAnswer((_) async => connections);
+    when(() => core.closeConnection('newest')).thenAnswer((_) async {
+      connections = [old];
+      return true;
+    });
+    await pumpConnections(tester);
+
+    await tester.tap(find.byIcon(Icons.block));
+    await tester.pump();
+
+    verify(() => core.closeConnection('newest')).called(1);
+    verifyNever(() => core.closeConnection('old'));
+    expect(find.byType(TrackerInfoItem), findsOneWidget);
+    expect(blockButton(tester, 'newest').onPressed, isNull);
     expect(tester.takeException(), null);
 
     await teardownView(tester);
@@ -144,11 +388,6 @@ void main() {
 
     await teardownView(tester);
   });
-
-  IconButton blockButton(WidgetTester tester, String id) {
-    final row = tester.widget<TrackerInfoItem>(find.byKey(Key(id)));
-    return row.trailing! as IconButton;
-  }
 
   testWidgets('keeps ended rows and disables their block buttons', (
     tester,
@@ -205,13 +444,15 @@ void main() {
       connections = [];
       return true;
     });
-    await pumpConnections(tester);
+    await pumpConnections(tester, openApp: false);
 
     await tester.tap(find.byIcon(Icons.delete_sweep_outlined));
     await tester.pump();
     await tester.pump(commonDuration);
 
     verify(core.closeConnections).called(1);
+    await tester.tap(find.text('curl'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('alpha.test'), findsWidgets);
     expect(blockButton(tester, 'a').onPressed, isNull);
     expect(tester.takeException(), null);

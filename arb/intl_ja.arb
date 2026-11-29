@@ -593,6 +593,7 @@
   "entriesCount": "{count} 件",
   "proxiesCount": "プロキシ {count} 件",
   "rulesCount": "ルール {count} 件",
+  "connectionsCount": "{count} 件の接続",
   "changelogBreaking": "破壊的変更",
   "changelogFeatures": "新機能",
   "changelogFixes": "不具合修正",

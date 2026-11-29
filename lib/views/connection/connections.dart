@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/method.dart';
+import 'package:fl_clash/features/connection/connection_app_list.dart';
 import 'package:fl_clash/features/connection/connection_history.dart';
 import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/models.dart';
@@ -23,8 +26,25 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   CoreController get _core => ref.read(coreHandlerProvider);
 
   final _history = ConnectionHistory();
+  final _activeIds = ValueNotifier<Set<String>>({});
   final _listController = TrackerInfoListController();
   final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (system.isAndroid && ref.read(packagesProvider).isEmpty) {
+      unawaited(_loadPackages());
+    }
+  }
+
+  Future<void> _loadPackages() async {
+    try {
+      await ref.read(systemActionProvider.notifier).getPackages();
+    } catch (error) {
+      commonPrint.log('getPackages error: $error');
+    }
+  }
 
   @override
   Duration get pollInterval => const Duration(seconds: 1);
@@ -76,6 +96,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
 
   void _applyConnections(List<TrackerInfo> trackerInfos) {
     setState(() {
+      _activeIds.value = {for (final info in trackerInfos) info.id};
       _listController.setTrackerInfos(
         _history.update(trackerInfos, DateTime.now()),
       );
@@ -89,6 +110,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
 
   @override
   void dispose() {
+    _activeIds.dispose();
     _listController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -102,33 +124,11 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
       onKeywordsUpdate: _listController.updateKeywords,
       searchState: AppBarSearchState(onSearch: _listController.search),
       actions: _buildActions(),
-      body: ValueListenableBuilder<TrackerInfosState>(
-        valueListenable: _listController,
-        builder: (context, state, _) {
-          final connections = state.list;
-          return NullStatusSwitcher(
-            isEmpty: connections.isEmpty,
-            nullStatus: NullStatus(
-              label: appLocalizations.nullTip(appLocalizations.connections),
-              illustration: NullStatusIllustration.connections,
-            ),
-            child: TrackerInfoAnimatedList(
-              controller: _scrollController,
-              trackerInfos: connections,
-              detailTitle: appLocalizations.details(
-                appLocalizations.connection,
-              ),
-              trailingBuilder: (trackerInfo) => IconButton(
-                tooltip: appLocalizations.blockConnection,
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.block, size: 20),
-                onPressed: _history.isActive(trackerInfo.id)
-                    ? () => _handleBlockConnection(trackerInfo.id)
-                    : null,
-              ),
-            ),
-          );
-        },
+      body: ConnectionAppList(
+        listController: _listController,
+        scrollController: _scrollController,
+        activeIds: _activeIds,
+        onBlock: _handleBlockConnection,
       ),
     );
   }

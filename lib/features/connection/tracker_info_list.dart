@@ -83,10 +83,10 @@ class TrackerInfoList extends StatelessWidget {
   }
 }
 
-/// Same rows as [TrackerInfoList], but diffed by connection id so closed
-/// connections collapse out and surviving rows slide to their new slot.
 class TrackerInfoAnimatedList extends StatelessWidget {
   final List<TrackerInfo> trackerInfos;
+  final Object Function(TrackerInfo trackerInfo)? keyOf;
+  final ValueChanged<String>? onClickKeyword;
   final String detailTitle;
   final ScrollController? controller;
   final EdgeInsetsGeometry? padding;
@@ -96,6 +96,8 @@ class TrackerInfoAnimatedList extends StatelessWidget {
     super.key,
     required this.trackerInfos,
     required this.detailTitle,
+    this.keyOf,
+    this.onClickKeyword,
     this.controller,
     this.padding,
     this.trailingBuilder,
@@ -107,11 +109,12 @@ class TrackerInfoAnimatedList extends StatelessWidget {
       controller: controller,
       padding: padding,
       items: trackerInfos,
-      keyOf: (trackerInfo) => trackerInfo.id,
+      keyOf: keyOf ?? (trackerInfo) => trackerInfo.id,
       separator: const Divider(height: 0),
       itemBuilder: (context, trackerInfo) => _buildTrackerInfoItem(
         context,
         trackerInfo,
+        onClickKeyword: onClickKeyword,
         detailTitle: detailTitle,
         trailingBuilder: trailingBuilder,
       ),
@@ -123,14 +126,17 @@ Widget _buildTrackerInfoItem(
   BuildContext context,
   TrackerInfo trackerInfo, {
   required String detailTitle,
+  ValueChanged<String>? onClickKeyword,
   required Widget? Function(TrackerInfo trackerInfo)? trailingBuilder,
 }) {
   return TrackerInfoItem(
     key: Key(trackerInfo.id),
     trackerInfo: trackerInfo,
-    onClickKeyword: (value) {
-      context.commonScaffoldState?.addKeyword(value);
-    },
+    onClickKeyword:
+        onClickKeyword ??
+        (value) {
+          context.commonScaffoldState?.addKeyword(value);
+        },
     trailing: trailingBuilder?.call(trackerInfo),
     detailTitle: detailTitle,
   );

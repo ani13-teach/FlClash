@@ -593,6 +593,7 @@
   "entriesCount": "{count} 个条目",
   "proxiesCount": "{count} 个代理",
   "rulesCount": "{count} 条规则",
+  "connectionsCount": "{count} 条连接",
   "changelogBreaking": "重大变更",
   "changelogFeatures": "新功能",
   "changelogFixes": "问题修复",
