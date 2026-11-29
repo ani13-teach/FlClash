@@ -1,6 +1,12 @@
+#define FullAppVersion "{{APP_VERSION}}"
+#define DisplayAppVersion Copy(FullAppVersion, 1, Pos("+", FullAppVersion) - 1)
+#if Copy(DisplayAppVersion, Len(DisplayAppVersion) - 1, 2) == ".0"
+  #define DisplayAppVersion Copy(DisplayAppVersion, 1, Len(DisplayAppVersion) - 2)
+#endif
+
 [Setup]
 AppId={{APP_ID}}
-AppVersion={{APP_VERSION}}
+AppVersion={#DisplayAppVersion}
 AppName={{DISPLAY_NAME}}
 AppPublisher={{PUBLISHER_NAME}}
 AppPublisherURL={{PUBLISHER_URL}}
